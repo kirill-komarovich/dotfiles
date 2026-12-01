@@ -8,3 +8,5 @@
 .agent-shared/skills/herdr-dev-manifest
 .agent-shared/skills/herdr-stack
 .agent-shared/skills/herdr-stack-manifest
+.config/corgi/config.toml
+.config/corgi/.config.toml.moved
