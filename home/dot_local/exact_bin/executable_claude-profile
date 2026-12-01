@@ -92,4 +92,9 @@ fi
 
 CLAUDE_CONFIG_DIR="$dir"
 export CLAUDE_CONFIG_DIR
+# settings.json is shared across profiles; this untracked file holds what one profile alone gets.
+overrides="$dir/settings.profile.json"
+if [ -f "$overrides" ]; then
+  exec claude --settings "$overrides" "$@"
+fi
 exec claude "$@"
