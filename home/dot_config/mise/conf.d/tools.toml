@@ -1,6 +1,7 @@
 [tools]
 gitui = "latest"
 gh = "latest"
+acli = "latest"
 neovim = "latest"
 ripgrep = "latest"
 fzf = "latest"
