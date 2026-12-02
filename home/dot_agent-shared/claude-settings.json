@@ -3,7 +3,7 @@
   "env": {
     "CLAUDE_AFK_TIMEOUT_MS": "86400000",
     "DISABLE_AUTOUPDATER": "1",
-    "CLAUDE_CODE_AUTO_COMPACT_WINDOW": "1M"
+    "CLAUDE_CODE_AUTO_COMPACT_WINDOW": "400k"
   },
   "permissions": {
     "deny": [
