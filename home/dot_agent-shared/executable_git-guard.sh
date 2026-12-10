@@ -29,7 +29,7 @@ ask() { asked="${asked:+$asked; }$1"; }
 repo_dir() {
   cwd=$(printf '%s' "$in" | jq -r '.cwd // empty')
   dir=$(printf '%s\n' "$cmd" | sed -nE 's/.*(^|[[:space:]])git[[:space:]]+-C[[:space:]]+([^[:space:];&|]+).*/\2/p' | head -n1)
-  [ -n "$dir" ] || dir=$(printf '%s\n' "$cmd" | sed -nE 's/^[[:space:]]*cd[[:space:]]+([^[:space:];&|]+).*/\1/p' | head -n1)
+  [ -n "$dir" ] || dir=$(printf '%s\n' "$cmd" | grep -oE '(^|[;&|(][[:space:]]*)cd[[:space:]]+[^[:space:];&|)]+' | tail -n1 | sed -E 's/.*cd[[:space:]]+//')
   dir=${dir#\"}; dir=${dir%\"}; dir=${dir#\'}; dir=${dir%\'}
   case $dir in
     '') dir=$cwd ;;
