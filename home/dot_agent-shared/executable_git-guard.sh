@@ -4,10 +4,13 @@
 # prompts in bypass mode, and repos opt out through their settings `env`.
 # A repo opts into squash-only branches with `git config agent.squashOnly master`
 # (git config, not settings env, so it holds in every worktree and needs no restart).
+# `git config agent.allow commit` adds to AGENT_GIT_ALLOW for that repo, and
+# `git config agent.askBranches 'master release/*'` keeps allowed commits asking
+# on those branches; a detached HEAD asks too.
 in=$(cat)
 
 allowed() {
-  case " $AGENT_GIT_ALLOW " in *" $1 "*) return 0 ;; esac
+  case " $AGENT_GIT_ALLOW $(git -C "$(repo_dir)" config --get agent.allow 2>/dev/null | tr ',' ' ') " in *" $1 "*) return 0 ;; esac
   return 1
 }
 
@@ -38,6 +41,26 @@ repo_dir() {
     *) dir=$cwd/$dir ;;
   esac
   printf '%s' "$dir"
+}
+
+on_ask_branch() {
+  globs=$(git -C "$(repo_dir)" config --get agent.askBranches 2>/dev/null)
+  [ -n "$globs" ] || return 1
+  branch=$(git -C "$(repo_dir)" symbolic-ref --short -q HEAD 2>/dev/null) || return 0
+  set -f
+  for glob in $(printf '%s' "$globs" | tr ',' ' '); do
+    case $branch in $glob) set +f; return 0 ;; esac
+  done
+  set +f
+  return 1
+}
+
+gate_commit() {
+  if ! allowed commit; then
+    gated="$gated commit"
+  elif on_ask_branch; then
+    ask "commit on ${branch:-detached HEAD}"
+  fi
 }
 
 squash_only() {
@@ -78,7 +101,7 @@ squash_only() {
 case $(printf '%s' "$in" | jq -r .tool_name) in
   Bash)
     cmd=$(printf '%s' "$in" | jq -r '.tool_input.command // ""')
-    git_runs commit && gate commit
+    git_runs commit && gate_commit
     git_runs '(checkout|switch)' && gate checkout
     git_runs 'worktree[[:space:]]+add' && gate worktree
     squash_only
@@ -96,7 +119,7 @@ if [ -n "$denied" ]; then
 fi
 
 reason=
-[ -n "$gated" ] && reason="git${gated} needs approval. Allow per repo with AGENT_GIT_ALLOW in .claude/settings.local.json env."
+[ -n "$gated" ] && reason="git${gated} needs approval. Allow per repo with git config agent.allow."
 [ -n "$asked" ] && reason="${reason:+$reason }$asked needs approval."
 [ -n "$reason" ] || exit 0
 jq -n --arg r "$reason" \
