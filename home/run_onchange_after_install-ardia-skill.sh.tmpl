@@ -1,0 +1,18 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+# The skill ships inside the CLI, which Ardia updates itself.
+# {{ if lookPath "ardia" }}{{ output "ardia" "--version" | trim }}{{ else }}ardia not installed{{ end }}
+command -v ardia >/dev/null || exit 0
+
+# ardia refuses to install into ~/.agents/skills because it's a symlink to ~/.agent-shared/skills.
+tmp=$(mktemp -d)
+trap 'rm -rf "$tmp"' EXIT
+(cd "$tmp" && ardia skills install --target general --project >/dev/null)
+
+for skill in ardia cua-driver; do
+  dir="$HOME/.agent-shared/skills/$skill"
+  rm -rf "$dir"
+  cp -R "$tmp/.agents/skills/$skill" "$dir"
+  echo "wrote $dir"
+done
