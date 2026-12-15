@@ -57,7 +57,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "python3 -I \"$HOME/.agent-shared/ardia-guard.py\"",
+            "command": "sh \"$HOME/.agent-shared/ardia-guard.sh\"",
             "timeout": 10
           }
         ]
