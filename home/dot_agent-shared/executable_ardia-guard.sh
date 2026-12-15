@@ -10,7 +10,7 @@ case $cmd in *[Aa][Rr][Dd][Ii][Aa]*) ;; *) exit 0 ;; esac
 
 profile=${ARDIA_AGENT_PROFILE:-sky}
 pid=
-if printf '%s\n' "$cmd" | grep -Eq 'browse[[:space:]].*(open|goto|navigate|visit|tab[[:space:]]+new)'; then
+if printf '%s\n' "$cmd" | grep -Eq 'browse[[:space:]].*(open|goto|navigate|visit|tab[[:space:]]+new)|ardia[[:space:]]+repl'; then
   cache=${TMPDIR:-/tmp}/ardia-guard/$(printf '%s' "$in" | jq -r '.session_id // "none"')-$profile
   pid=$(cat "$cache" 2>/dev/null)
   if [ -z "$pid" ]; then
@@ -75,6 +75,12 @@ function browse(seg, from,    i, verb, sub2) {
   return seg
 }
 
+function repl(seg) {
+  if (!match(seg, /[^ \t;&|(]*ardia[ \t]+repl([ \t]|$)/)) { decide("A", "ardia repl with flags before repl skips the agents profile prelude"); return seg }
+  if (pid == "") { decide("D", "ardia-guard could not find the " P " profile in Ardia for the repl"); return seg }
+  return substr(seg, 1, RSTART - 1) "env ARDIA_AGENT_PROFILE_ID=" pid " bash \"$HOME/.agent-shared/ardia-repl.sh\"" substr(seg, RSTART + RLENGTH - (substr(seg, RSTART + RLENGTH - 1, 1) ~ /[ \t]/))
+}
+
 function segment(seg,    n, w, i, j, first, sub1, sub2) {
   n = split(seg, w, /[ \t]+/)
   nw = 0
@@ -89,7 +95,7 @@ function segment(seg,    n, w, i, j, first, sub1, sub2) {
   for (j = i + 1; j <= nw; j++) {
     if (has("-h --help --version --skill", word[j])) return seg
     if (word[j] ~ /^-/) { if (has(GVAL, word[j])) j++; continue }
-    if (sub1 == "") { sub1 = word[j]; if (sub1 == "browse") return browse(seg, j + 1); continue }
+    if (sub1 == "") { sub1 = word[j]; if (sub1 == "browse") return browse(seg, j + 1); if (sub1 == "repl") return repl(seg); continue }
     if (word[j] == "-h" || word[j] == "--help") return seg
     if (sub2 == "") sub2 = word[j]
   }
@@ -149,7 +155,7 @@ elif [ -n "$asked" ]; then
   decision=ask reason=$asked
 elif [ "$rewritten" != "$cmd" ]; then
   # Rewriting needs a decision: allow only what runs nothing but ardia.
-  decision=allow reason="opens in Ardia's $profile profile"
+  decision=allow reason="runs in Ardia's $profile profile"
   [ -n "$others" ] && decision=ask
 else
   exit 0

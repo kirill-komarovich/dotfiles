@@ -19,4 +19,4 @@ When proposing fixes, lead with the root-cause fix; offer mitigations alongside 
 When reporting to me, be extreamly concise and sacrifice grammar for the sake of concision.
 
 ## Ardia: only the agents' profile
-Use `ardia browse` (`ardia browse open <url>`, then act on that tab), not `ardia repl`: repl and the whole-browser commands ask the user every time.
+`ardia repl` and `ardia browse` run in the agents' profile. In repl, open tabs with `openTab(url)` and work on the Page it returns; `page`, `attach*Tab` and most of `browse(...)` are refused. `ardia call`, `ardia tabs` and other whole-browser commands ask the user every time.
