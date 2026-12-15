@@ -1,0 +1,26 @@
+{
+  "$schema": "./config.schema.json",
+  "theme": null,
+  "settings": {
+    "searchEngine": "duckduckgo",
+    "appearance": "dark",
+    "interfaceStyle": "classic",
+    "glassTintWithTheme": true,
+    "glassTintAmount": 0,
+    "selectedTabGlow": "off",
+    "elementOutlines": false,
+    "fadeUnloadedTabs": true,
+    "balancedTopApps": true,
+    "addressBar": "sidebar",
+    "hideToolbarWhileScrolling": true,
+    "commandBarPlacement": "centred",
+    "newTabOpens": "commandBar",
+    "newTabPosition": "top",
+    "newTabButtonPosition": "top",
+    "peekModifier": "alt",
+    "pageFrame": 4,
+    "pageFrameZeroInFullScreen": true,
+    "pageFrameZeroWhenTabsHidden": true,
+    "tabCornerRadius": 8
+  }
+}
