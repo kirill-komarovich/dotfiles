@@ -57,6 +57,7 @@ function browse(seg, from,    i, verb, sub2) {
   for (i = from; i <= nw; i++) {
     if (word[i] == "-h" || word[i] == "--help") return seg
     if (word[i] ~ /^-/) { if (has(BVAL, word[i])) i++; continue }
+    if (word[i] ~ /^[0-9]*[<>]/) { if (word[i] ~ /[<>]$/) i++; continue }
     if (verb == "") { verb = word[i]; continue }
     sub2 = word[i]; break
   }
@@ -67,6 +68,8 @@ function browse(seg, from,    i, verb, sub2) {
     if (sub2 != "close") decide("D", "ardia browse tab " (sub2 == "" ? "list" : sub2) " reaches the user tabs; use the tab your session opened")
   }
   else if (has("open goto navigate visit", verb)) return opening(seg, verb)
+  else if (has("read a11y vitals", verb) && sub2 != "") decide("A", "ardia browse " verb " <url> may open tabs outside the agents profile")
+  else if (has("read a11y vitals", verb)) return seg
   else if (verb == "diff" && sub2 == "url") decide("A", "ardia browse diff url opens tabs outside the agents profile")
   else if (verb != "diff" && !has(OWN, verb)) decide("A", "ardia browse " verb " may reach beyond the agents profile")
   return seg
@@ -82,7 +85,7 @@ function segment(seg,    n, w, i, j, first, sub1, sub2) {
   }
   if (first == "") return seg
   sub(/.*\//, "", first)
-  if (first != "ardia") { decide("O", first); return seg }
+  if (first != "ardia") { if (!has(FILTER, first)) decide("O", first); return seg }
   for (j = i + 1; j <= nw; j++) {
     if (has("-h --help --version --skill", word[j])) return seg
     if (word[j] ~ /^-/) { if (has(GVAL, word[j])) j++; continue }
@@ -98,20 +101,24 @@ function segment(seg,    n, w, i, j, first, sub1, sub2) {
 
 function line_(s,    out, ops, start, len) {
   out = ""
+  gsub(/>&/, ">\001", s); gsub(/<&/, "<\001", s)
   ops = "(&&|\\|\\||;|\\||&|\\$\\(|`|\\(|\\))"
   while (match(s, ops)) {
     start = RSTART; len = RLENGTH
     out = out segment(substr(s, 1, start - 1)) substr(s, start, len)
     s = substr(s, start + len)
   }
-  return out segment(s)
+  out = out segment(s)
+  gsub(/\001/, "\\&", out)
+  return out
 }
 
 BEGIN {
   WRAP = "env command exec time nohup xargs sudo nice"
   GVAL = "--data-dir --port --ws --timeout"
-  BVAL = "--session --namespace --data-dir --port --cdp --ws --max-output --idle-timeout --screenshot-dir --screenshot-format --screenshot-quality --init-script --profile --label --enable --timeout"
-  OWN = "read-urls links click dblclick type fill press key keydown keyup keyboard hover focus check uncheck select drag edit-cell upload download scroll scrollintoview wait screenshot shot pdf snapshot snap eval evaluate js close quit exit back forward reload refresh pushstate get is form query find mouse set network storage cookies state frame dialog console errors issues styles logpoint highlight trace profiler record session"
+  BVAL = "--session --namespace --data-dir --port --cdp --ws --max-output --idle-timeout --screenshot-dir --screenshot-format --screenshot-quality --init-script --profile --label --enable --timeout -s --selector --links --limit --filter --block --fields --where --match --out --tags"
+  FILTER = "head tail grep rg sort uniq wc cut tr jq echo printf sleep cd true"
+  OWN = "text perf react flow read-urls links click dblclick type fill press key keydown keyup keyboard hover focus check uncheck select drag edit-cell upload download scroll scrollintoview wait screenshot shot pdf snapshot snap eval evaluate js close quit exit back forward reload refresh pushstate get is form query find mouse set network storage cookies state frame dialog console errors issues styles logpoint highlight trace profiler record session"
 }
 {
   if (delim != "") {
@@ -120,7 +127,7 @@ BEGIN {
     if (t == delim) delim = ""
     next
   }
-  print "L\t" ($0 ~ /[Aa]rdia/ ? line_($0) : $0)
+  print "L\t" line_($0)
   if (match($0, /<<-?[ \t]*["'\'']?[A-Za-z_][A-Za-z0-9_]*/)) {
     delim = substr($0, RSTART, RLENGTH); gsub(/^<<-?[ \t]*["'\'']?/, "", delim)
   }
