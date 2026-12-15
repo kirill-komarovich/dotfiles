@@ -11,8 +11,13 @@ case $cmd in *[Aa][Rr][Dd][Ii][Aa]*) ;; *) exit 0 ;; esac
 profile=${ARDIA_AGENT_PROFILE:-sky}
 pid=
 if printf '%s\n' "$cmd" | grep -Eq 'browse[[:space:]].*(open|goto|navigate|visit|tab[[:space:]]+new)'; then
-  pid=$(ardia call profiles.list --json 2>/dev/null |
-    jq -r --arg n "$profile" '.[] | select((.name | ascii_downcase) == ($n | ascii_downcase)) | .id' | head -n1)
+  cache=${TMPDIR:-/tmp}/ardia-guard/$(printf '%s' "$in" | jq -r '.session_id // "none"')-$profile
+  pid=$(cat "$cache" 2>/dev/null)
+  if [ -z "$pid" ]; then
+    pid=$(ardia call profiles.list --json 2>/dev/null |
+      jq -r --arg n "$profile" '.[] | select((.name | ascii_downcase) == ($n | ascii_downcase)) | .id' | head -n1)
+    [ -n "$pid" ] && mkdir -p "${cache%/*}" && printf '%s' "$pid" >"$cache"
+  fi
 fi
 
 result=$(printf '%s\n' "$cmd" | awk -v P="$profile" -v pid="$pid" '
