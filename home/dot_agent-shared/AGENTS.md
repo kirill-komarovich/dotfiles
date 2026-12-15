@@ -17,3 +17,6 @@ When proposing fixes, lead with the root-cause fix; offer mitigations alongside 
 
 ## Concision
 When reporting to me, be extreamly concise and sacrifice grammar for the sake of concision.
+
+## Ardia: only the agents' profile
+Drive Ardia with `ardia browse`, not `ardia repl`, in tabs your session opens in the agents' profile: `ardia browse open <url> --profile p-mxnx63v1dp2b-8` (the id; the name `sky` fails to open). The ardia-guard hook denies other profiles and the user's tabs, and asks before `repl`, `call` and the other whole-browser commands.
