@@ -39,6 +39,16 @@
             "timeout": 10
           }
         ]
+      },
+      {
+        "matcher": "startup|resume|clear|compact",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "corgi skill note",
+            "timeout": 5
+          }
+        ]
       }
     ],
     "PreToolUse": [
