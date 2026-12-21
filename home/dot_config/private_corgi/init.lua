@@ -31,3 +31,6 @@ corgi.bind("prefix+\\", "pane.split.right")
 corgi.set("terminal.ligatures", true)
 corgi.set("alerts.blocked_sound", "Bottle")
 corgi.set("alerts.done_sound", "Glass")
+
+-- A lost pane shows its last screen above the new shell (hc's restore_screen).
+corgi.set("hc.restore_screen", true)

@@ -1,7 +1,7 @@
 {{- /* chezmoi:modify-template */ -}}
 {{- $managed := `
-model = "gpt-6.1-sol"
-model_reasoning_effort = "high"
+model = "gpt-6.3-astra"
+model_reasoning_effort = "medium"
 
 [features]
 hooks = true

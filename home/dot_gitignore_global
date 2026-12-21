@@ -5,6 +5,7 @@
 .project_layout.sh
 .mise*.local.toml
 mise*.local.toml
+.herdr-stack*
 .corgi-stack*
 .claude/settings.local.json
 .scratch

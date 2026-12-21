@@ -132,3 +132,7 @@ fi
 if [ -f ~/.bash_env ]; then
     . ~/.bash_env
 fi
+
+
+# Added by Antigravity CLI installer
+export PATH="/Users/kirill/.local/bin:$PATH"
