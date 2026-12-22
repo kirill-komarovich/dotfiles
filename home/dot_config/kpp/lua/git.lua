@@ -87,6 +87,13 @@ function Repo:protects(branch)
   end
 end
 
+function Repo:squashes_into(branch)
+  for _, name in ipairs(self.settings.squash_merges or {}) do
+    if branch == name then return true end
+  end
+  return self:protects(branch)
+end
+
 function Repo:asks_on(branch)
   for _, pattern in ipairs(self.settings.ask_on or {}) do
     if branch and glob(pattern, short(branch)) then return true end
@@ -183,13 +190,35 @@ local function moved_branches(verb, call, repo)
   return {}
 end
 
+local OFF = {
+  checkout = "branches are off in this project, commit on the current one",
+  worktree = "worktrees are off in this project",
+}
+
+local function turned_off(verb, call, repo)
+  local names = call:positionals()
+  if verb == "checkout" and names[1] and kpp.unknown(names[1]) then return end
+  local key
+  if verb == "branch" then
+    local other = call:has("-d", "-D", "--delete", "-m", "-M", "--move", "-u", "--set-upstream-to",
+      "-l", "--list", "-r", "-a", "--contains", "--merged", "--no-merged", "--points-at")
+    key = #names > 0 and not other and "checkout"
+  elseif GATES[verb] then
+    key = GATES[verb](call, repo)
+  end
+  if key and repo.settings[key] == "deny" then return OFF[key] or key .. " is off in this project" end
+end
+
 local function denied(verb, call, repo)
+  local off = turned_off(verb, call, repo)
+  if off then return off end
   for _, branch in pairs(moved_branches(verb, call, repo)) do
     if repo:protects(branch) then
       return short(branch) .. " moves only by git merge --squash <branch> && git commit"
     end
   end
-  if repo.head ~= "branch" or not repo:protects(repo.branch) then return end
+  if repo.head ~= "branch" or not repo:squashes_into(repo.branch) then return end
+  if verb ~= "merge" and not repo:protects(repo.branch) then return end
   if not repo.created[repo.branch] and not repo:has "HEAD" then return end
   if verb == "reset" then
     local names = call:positionals()
@@ -226,7 +255,7 @@ end
 local function asked(verb, call, repo)
   local key, detail
   if GATES[verb] then key, detail = GATES[verb](call, repo) end
-  if key and not (repo and repo.settings[key]) then return true, detail end
+  if key and not (repo and repo.settings[key] == true) then return true, detail end
   if not repo then return end
   local branch = verb == "commit" and repo:asks_on_head()
   if branch then return true, "on " .. branch end
