@@ -11,8 +11,6 @@ claude_links=(
   "CLAUDE.md=AGENTS.md"
   "statusline-command.sh=statusline-command.sh"
   "settings.json=claude-settings.json"
-  "agents=claude-agents"
-  "docs=docs"
   "hooks/herdr-agent-state.sh=herdr-agent-state.sh"
 )
 
@@ -54,6 +52,10 @@ unique_initial() {
 
 for p in "${profiles[@]}"; do
   link_into "$HOME/.claude-$p" "${claude_links[@]}"
+  for stale in agents docs; do
+    link="$HOME/.claude-$p/$stale"
+    if [[ -L "$link" && ! -e "$link" ]]; then rm "$link"; fi
+  done
   link_launcher "$p"
   unique_initial "$p" && link_launcher "${p:0:1}"
 done
