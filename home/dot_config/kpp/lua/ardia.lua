@@ -35,7 +35,7 @@ local function wants_help(call) return call:has("-h", "--help", "--version", "--
 
 local function browse(call)
   local verb = call:positional(2)
-  if not verb or OPENING[verb] or OWN_TAB[verb] then return end
+  if not verb or OPENING[verb] or OWN_TAB[verb] or verb == "script" then return end
   if verb == "here" then return "deny", "browse here takes the user's tab; open one with ardia browse open <url>" end
   if verb == "tab" then
     local target = call:positional(3)
@@ -89,11 +89,15 @@ return function(settings)
   kpp.on("ardia browse open|goto|navigate|visit", open_in_profile)
   kpp.on("ardia browse tab new", open_in_profile)
 
-  kpp.on("ardia repl", function(call)
-    if wants_help(call) then return end
-    if not profile then return "deny", missing end
-    if #call.globals > 0 then return "ask", "flags before repl skip the agents' profile" end
-    local script = os.getenv "HOME" .. "/.agent-shared/ardia-repl.sh"
-    call:replace("env", "ARDIA_AGENT_PROFILE_ID=" .. profile, "bash", script)
-  end)
+  local function run_in_profile(mode)
+    return function(call)
+      if wants_help(call) then return end
+      if not profile then return "deny", missing end
+      if #call.globals > 0 then return "ask", "flags before " .. mode .. " skip the agents' profile" end
+      local script = os.getenv "HOME" .. "/.agent-shared/ardia-repl.sh"
+      call:replace("env", "ARDIA_AGENT_PROFILE_ID=" .. profile, "bash", script, mode)
+    end
+  end
+  kpp.on("ardia repl", run_in_profile "repl")
+  kpp.on("ardia browse script", run_in_profile "script")
 end
