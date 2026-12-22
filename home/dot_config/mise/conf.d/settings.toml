@@ -2,7 +2,7 @@
 use_versions_host = false
 
 [settings.github]
-credential_command = "gh auth token"
+credential_command = '"$HOME"/.local/share/mise/installs/gh/latest/gh_*/bin/gh auth token'
 
 [settings.skills]
 auto_sync = true
