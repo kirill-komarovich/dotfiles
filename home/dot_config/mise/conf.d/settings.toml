@@ -6,3 +6,6 @@ credential_command = '"$HOME"/.local/share/mise/installs/gh/latest/gh_*/bin/gh a
 
 [settings.skills]
 auto_sync = true
+
+[settings.shims]
+untrusted_config = "skip"
