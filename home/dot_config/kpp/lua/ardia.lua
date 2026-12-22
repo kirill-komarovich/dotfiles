@@ -25,6 +25,7 @@ local OWN_TAB = set [[
   query find mouse set network storage cookies state frame dialog console errors issues styles
   logpoint highlight trace profiler record session
 ]]
+local DOCS = set "methods commands guide"
 local HARMLESS = {
   skills = set "get list",
   config = set "get list path check",
@@ -49,7 +50,7 @@ end
 kpp.on("ardia", function(call)
   if wants_help(call) then return end
   local area = call:positional(1)
-  if not area or area == "methods" or area == "commands" or area == "repl" then return end
+  if not area or DOCS[area] or area == "repl" then return end
   if HARMLESS[area] and HARMLESS[area][call:positional(2)] then return end
   if area == "browse" then return browse(call) end
   return "ask", area .. " reaches every Ardia profile, not just the agents'"
