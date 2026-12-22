@@ -12,3 +12,10 @@
 !macos-cleanup
 !macos-cleanup-wizard
 {{ end }}
+{{ if eq $profile "omarchy" }}
+# Omarchy's wrappers run `mise use -g`, which edits mise's config.toml, on every call; un-ignored, exact_ deletes them.
+!gh
+!claude
+!codex
+!pi
+{{ end }}
