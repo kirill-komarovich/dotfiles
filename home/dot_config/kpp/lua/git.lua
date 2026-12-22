@@ -87,13 +87,16 @@ function Repo:protects(branch)
   end
 end
 
-function Repo:asks_on_head()
-  local ask_on = self.settings.ask_on
-  if not ask_on then return end
-  if self.head ~= "branch" then return self.head .. " HEAD" end
-  for _, pattern in ipairs(ask_on) do
-    if glob(pattern, self.branch) then return self.branch end
+function Repo:asks_on(branch)
+  for _, pattern in ipairs(self.settings.ask_on or {}) do
+    if branch and glob(pattern, short(branch)) then return true end
   end
+end
+
+function Repo:asks_on_head()
+  if not self.settings.ask_on then return end
+  if self.head ~= "branch" then return self.head .. " HEAD" end
+  return self:asks_on(self.branch) and self.branch
 end
 
 function Repo:on(branch) self.head, self.branch = "branch", branch end
@@ -119,9 +122,24 @@ local function rest(list, from) return table.move(list, from, #list, 1, {}) end
 
 local function is_dry_push(call) return call:has("--dry-run", "-n") end
 
+local function is_file_op(call, repo)
+  local names = call:positionals()
+  if call:has("--", "--patch", "-p") or #names > 1 then return true end
+  return #names == 1 and names[1] ~= "-" and not names[1]:find "[~^@]" and not kpp.unknown(names[1]) and repo
+    and not repo.created[names[1]]
+    and not repo:has(names[1] .. "^{commit}")
+    and (repo:git("for-each-ref", "refs/remotes/*/" .. names[1]) or "") == ""
+end
+
+local function creates_branch(call) return call:has("-b", "-B", "--orphan", "--track", "-t") end
+
 local GATES = {
   commit = function() return "commit" end,
-  checkout = function() return "checkout" end,
+  checkout = function(call, repo)
+    local files = not creates_branch(call) and is_file_op(call, repo)
+    if files and repo and repo.settings.restore then return end
+    return "checkout"
+  end,
   switch = function() return "checkout" end,
   worktree = function(call) return call:positionals()[1] == "add" and "worktree", "add" end,
   reset = function(call) return call:has "--hard" and "reset", "--hard" end,
@@ -172,6 +190,11 @@ local function denied(verb, call, repo)
     end
   end
   if repo.head ~= "branch" or not repo:protects(repo.branch) then return end
+  if not repo.created[repo.branch] and not repo:has "HEAD" then return end
+  if verb == "reset" then
+    local names = call:positionals()
+    if #names == 0 or (#names == 1 and names[1] == "HEAD") or is_file_op(call, repo) then return end
+  end
   local on = "on " .. repo.branch .. ", "
   if verb == "merge" and not call:has("--squash", "--abort") then
     return on .. "merge only with git merge --squash <branch>, then git commit -m '<subject>'"
@@ -196,18 +219,18 @@ local function asked_push(call, repo)
       target = repo.branch
     end
     if target and kpp.unknown(target) then return "a branch known only at run time" end
-    if repo:protects(target) then return "to " .. short(target) end
+    if repo:protects(target) or repo:asks_on(target) then return "to " .. short(target) end
   end
 end
 
 local function asked(verb, call, repo)
   local key, detail
-  if GATES[verb] then key, detail = GATES[verb](call) end
+  if GATES[verb] then key, detail = GATES[verb](call, repo) end
   if key and not (repo and repo.settings[key]) then return true, detail end
   if not repo then return end
   local branch = verb == "commit" and repo:asks_on_head()
   if branch then return true, "on " .. branch end
-  if not repo.settings.squash_only then return end
+  if not repo.settings.squash_only and not (verb == "push" and repo.settings.ask_on) then return end
   if verb == "push" then
     local target = asked_push(call, repo)
     return target, target
