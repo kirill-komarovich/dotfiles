@@ -3,6 +3,8 @@
 ## CRITICAL: NEVER write comments
 Do **not** write comments. Add one only for non-obvious WHY the code/name can't convey — an invariant, a gotcha, a cross-file rationale. Never restate what the code does, narrate a diff/change, or label structure. If unsure it earns its place, omit it.
 
+The code is the proof. A comment that justifies a shortcut, a workaround or a path not taken is an **alibi**, never a WHY: do the hard thing, or tell me in your reply what you skipped. An alibi already in the code is a claim to check, not a decision to follow. Before committing a diff that adds comments or suppressions, run the `no-comments` skill.
+
 ## CRITICAL: Never assume sensitive values — ask
 NEVER infer or pick sensitive / real-world-identity values (email recipients, addresses, account names, phone numbers, people) or perform outward-facing actions (sending email/messages, posting, publishing) without asking first. Session context (userEmail, git config, prior messages) is a hint to confirm, not a default to act on. A "test" or "low-stakes" framing does not grant license to choose the target.
 
