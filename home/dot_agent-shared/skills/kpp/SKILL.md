@@ -5,7 +5,7 @@ description: kpp, the hook that asks about or denies agents' shell commands by t
 
 # kpp
 
-A PreToolUse hook, `~/.cargo/bin/kpp claude`, runs the rules in `~/.config/kpp` on every shell command. Its reasons name the rule: `(denied by lua/git.lua:317)`.
+A PreToolUse hook, `kpp claude`, runs the rules in `~/.config/kpp` on every shell command. Its reasons name the rule: `(denied by lua/git.lua:317)`.
 
 ## When it stops you
 
@@ -27,4 +27,4 @@ Settings on a project override its flow's: `{ flow = "features", ask_on = { "mas
 
 ## Check a change
 
-`~/.cargo/bin/kpp check --cwd <repo> '<command>'` prints the verdict without running the command. Done when each command the change is about, and one it must leave alone, gives the verdict the user wants. A config that fails to load makes every command ask.
+`kpp check --cwd <repo> '<command>'` prints the verdict without running the command. Done when each command the change is about, and one it must leave alone, gives the verdict the user wants. A config that fails to load makes every command ask.

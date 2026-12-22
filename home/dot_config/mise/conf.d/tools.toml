@@ -36,8 +36,10 @@ codex = { version = "latest", minimum_release_age = "0", auto_update = "12h" }
 "npm:agent-browser" = { version = "latest", auto_update = true, os = ["linux"] }
 "npm:@earendil-works/pi-coding-agent" = { version = "latest", minimum_release_age = "0", auto_update = "12h" }
 "npm:chrome-devtools-mcp" = { version = "latest", auto_update = true }
+"github:kirill-komarovich/kpp" = { version = "latest", minimum_release_age = "0" }
 "github:kirill-komarovich/pile" = { version = "latest", version_prefix = "nightly-", bin_path = "bin", minimum_release_age = "0" }
 
 [tool_alias]
 once = "github:basecamp/once"
+kpp = "github:kirill-komarovich/kpp"
 pile = "github:kirill-komarovich/pile"
