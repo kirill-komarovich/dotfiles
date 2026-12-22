@@ -16,6 +16,11 @@ Before starting any long-running process (dev server, watch build, Storybook, do
 
 ## Root-cause fixes first
 When proposing fixes, lead with the root-cause fix; offer mitigations alongside it, not instead of it.
+Then make the smallest clean change that fixes that cause: no drive-by refactors, no speculative options.
+
+## Evidence before claims
+Before you state how something behaves, or recommend something that rests on it, check it: run it, or read the source or docs when it can't be run. Try to prove yourself wrong, not right. Scale the check to what a wrong answer would cost.
+Say which claims that matter are **verified** (what you ran or read) and which are **asserted** (what they rest on). Memory is always asserted.
 
 ## Concision
 Keep replies short: answer first, only what I need to act on, in full sentences.
@@ -29,6 +34,7 @@ A ticket you write carries its check too, the way the repo's `docs/agents/issue-
 - Run the tests for what you changed, once. Run the full suite once at the end.
 - Don't benchmark, compare old and new, or re-run passing tests unless I ask.
 - Do what I asked. If you notice other work worth doing, list it at the end and leave it alone.
+- Deliver everything I asked for. If part of it turns out hard, blocked or not worth it, ask before dropping, stubbing or deferring it, and carry on with the rest meanwhile.
 - For a bug that's hard to reproduce, or a risky change like a migration, check as much as you need to.
 - A repo's own check rules win over these.
 
