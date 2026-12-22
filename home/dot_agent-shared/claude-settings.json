@@ -57,7 +57,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "sh \"$HOME/.agent-shared/git-guard.sh\"",
+            "command": "\"$HOME/.cargo/bin/kpp\" claude || exit 2",
             "timeout": 10
           }
         ]
