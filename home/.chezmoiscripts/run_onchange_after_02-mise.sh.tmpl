@@ -46,4 +46,5 @@ fi
 #
 # KERL_CONFIGURE_OPTIONS="--disable-debug --without-javac" KERL_INSTALL_HTMLDOCS=no KERL_INSTALL_MANPAGES=no
 
+# tools.toml: {{ include "dot_config/mise/conf.d/tools.toml" | sha256sum }}
 $mise install -y
