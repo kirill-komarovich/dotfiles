@@ -20,12 +20,11 @@ kpp.program("git update-ref", { valued = { "-m" } })
 
 local function set(list)
   local found = {}
-  for word in (list or ""):gmatch "[^%s,|]+" do found[word] = true end
+  for word in list:gmatch "[^|]+" do found[word] = true end
   return found
 end
 
 local guarded, common = set(GUARDED), set(COMMON)
-local env_allow = set(os.getenv "AGENT_GIT_ALLOW")
 
 local Repo = {}
 Repo.__index = Repo
@@ -64,14 +63,8 @@ local function open(call)
   local git_dir = place:git("rev-parse", "--absolute-git-dir")
   if not git_dir then return nil, "none", place end
   if not repos[git_dir] then
-    local config = {}
-    for line in (place:git("config", "--get-regexp", [[^agent\.]]) or ""):gmatch "[^\n]+" do
-      local key, value = line:match "^(%S+) (.*)$"
-      if key then config[key] = value end
-    end
-    place.allow = set(config["agent.allow"])
-    place.protected = set(config["agent.squashonly"])
-    place.ask_branches = set(config["agent.askbranches"])
+    local _, settings = kpp.project(git_dir)
+    place.settings = settings
     place.branch = place:git("symbolic-ref", "--short", "-q", "HEAD")
     place.head = place.branch and "branch" or "detached"
     place.created = {}
@@ -88,12 +81,17 @@ local function glob(pattern, text)
   return text:match("^" .. lua .. "$") ~= nil
 end
 
-function Repo:protects(branch) return branch and self.protected[short(branch)] end
+function Repo:protects(branch)
+  for _, name in ipairs(self.settings.squash_only or {}) do
+    if branch and short(branch) == name then return true end
+  end
+end
 
 function Repo:asks_on_head()
-  if not next(self.ask_branches) then return end
+  local ask_on = self.settings.ask_on
+  if not ask_on then return end
   if self.head ~= "branch" then return self.head .. " HEAD" end
-  for pattern in pairs(self.ask_branches) do
+  for _, pattern in ipairs(ask_on) do
     if glob(pattern, self.branch) then return self.branch end
   end
 end
@@ -140,7 +138,7 @@ local GATES = {
     for _, refspec in ipairs(rest(call:positionals(), 2)) do
       force = force or refspec:sub(1, 1) == "+"
     end
-    return force and "force-push", "--force"
+    return force and "force_push", "--force"
   end,
 }
 
@@ -205,16 +203,17 @@ end
 local function asked(verb, call, repo)
   local key, detail
   if GATES[verb] then key, detail = GATES[verb](call) end
-  if key and not env_allow[key] and not (repo and repo.allow[key]) then
-    return (detail and detail .. "; " or "") .. "git config agent.allow " .. key .. " allows it in a repo"
-  end
+  if key and not (repo and repo.settings[key]) then return true, detail end
   if not repo then return end
   local branch = verb == "commit" and repo:asks_on_head()
-  if branch then return "on " .. branch end
-  if not next(repo.protected) then return end
-  if verb == "push" then return asked_push(call, repo) end
+  if branch then return true, "on " .. branch end
+  if not repo.settings.squash_only then return end
+  if verb == "push" then
+    local target = asked_push(call, repo)
+    return target, target
+  end
   if repo.head == "unknown" and (MOVES_HEAD[verb] or verb == "commit") then
-    return "on a branch known only at run time"
+    return true, "on a branch known only at run time"
   end
 end
 
@@ -249,10 +248,10 @@ kpp.on("git " .. GUARDED, function(call)
     return "ask", "in a folder known only at run time"
   end
   local deny = repo and denied(verb, call, repo)
-  local ask = asked(verb, call, repo)
+  local ask, detail = asked(verb, call, repo)
   if repo then follow(verb, call, repo) end
   if deny then return "deny", deny end
-  if ask then return "ask", ask end
+  if ask then return "ask", detail end
 end)
 
 local function alias_of(verb, call, place)
