@@ -23,7 +23,7 @@ Keep replies short: answer first, only what I need to act on, in full sentences.
 ## Every task needs a check
 Before starting, name how you'll know it's done: what to run or look at, and the result you expect. It should fail today where that's possible. "Tests pass" is enough only when behaviour shouldn't change. If only I can judge it, as with looks or wording, the check is showing me a screenshot or the text. Run it before you say done, and tell me the result. A tiny task's check is one sentence; a question needs none.
 
-A ticket carries its check in the `check` frontmatter field, or as a first line `**Check:** …` where the tracker has no frontmatter. Show me each one when I approve a breakdown. If a ticket can't have one an agent can run, mark it `ready-for-human`. Research, prototype and grilling tickets end with an answer and need none.
+A ticket you write carries its check too, the way the repo's `docs/agents/issue-tracker.md` says, or as a first line `**Check:** …` where that says nothing. When you set up a repo's issue tracker on pile, start from `~/.agent-shared/trackers/issue-tracker-pile.md`.
 
 ## Testing and scope
 - Run the tests for what you changed, once. Run the full suite once at the end.
