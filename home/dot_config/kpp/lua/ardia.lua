@@ -32,23 +32,26 @@ local HARMLESS = {
 
 local function wants_help(call) return call:has("-h", "--help", "--version", "--skill") end
 
-local function browse(verb, target)
+local function browse(call)
+  local verb = call:positional(2)
   if not verb or OPENING[verb] or OWN_TAB[verb] then return end
   if verb == "here" then return "deny", "browse here takes the user's tab; open one with ardia browse open <url>" end
   if verb == "tab" then
+    local target = call:positional(3)
     if target == "new" or target == "close" then return end
     return "deny", "tab " .. (target or "list") .. " reaches the user's tabs; use the tab your session opened"
   end
-  if READING[verb] and not target then return end
-  if verb == "diff" and target ~= "url" then return end
+  if READING[verb] and not call:positional(3) then return end
+  if verb == "diff" and call:positional(3) ~= "url" then return end
   return "ask", "browse " .. verb .. " may reach beyond the agents' profile"
 end
 
 kpp.on("ardia", function(call)
-  local area, verb, target = table.unpack(call:positionals())
-  if not area or wants_help(call) or area == "methods" or area == "commands" or area == "repl" then return end
-  if HARMLESS[area] and HARMLESS[area][verb] then return end
-  if area == "browse" then return browse(verb, target) end
+  if wants_help(call) then return end
+  local area = call:positional(1)
+  if not area or area == "methods" or area == "commands" or area == "repl" then return end
+  if HARMLESS[area] and HARMLESS[area][call:positional(2)] then return end
+  if area == "browse" then return browse(call) end
   return "ask", area .. " reaches every Ardia profile, not just the agents'"
 end)
 
