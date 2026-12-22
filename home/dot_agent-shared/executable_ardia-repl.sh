@@ -1,9 +1,9 @@
 #!/bin/bash
-# ardia-guard runs agents' `ardia repl` through here. Repl's globals are frozen, so the
+# kpp runs agents' `ardia repl` through here. Repl's globals are frozen, so the
 # prelude shadows them with top-level consts that open tabs in the agents' profile; it shares
 # the code's first line so Ardia's line numbers still match the agent's code.
 set -euo pipefail
-pid=${ARDIA_AGENT_PROFILE_ID:?ardia-repl: run ardia repl; ardia-guard names the agents profile}
+pid=${ARDIA_AGENT_PROFILE_ID:?ardia-repl: run ardia repl; kpp names the agents profile}
 
 flags=() code= given=
 while (($#)); do

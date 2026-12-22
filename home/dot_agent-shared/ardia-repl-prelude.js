@@ -2,7 +2,7 @@ const { openTab, openTabs, withTab, withTabs, useTab, getTabByTargetId, listTabs
   const pid = "__PID__";
   const g = globalThis;
   const own = (g.__agentTabs ??= []);
-  const fail = (msg) => { throw new Error(`ardia-guard: ${msg}`); };
+  const fail = (msg) => { throw new Error(`kpp: ${msg}`); };
   const userTabs = (what) => () => fail(`${what} reaches the user's own tabs; open one in the agents' profile with openTab(url)`);
   const isPage = (p) => !!p && typeof p === "object" && typeof p.goto === "function";
   const needPage = (what, f) => (p, ...rest) => (isPage(p) ? f(p, ...rest) : fail(`${what} needs a tab from openTab(url) as its first argument`));
