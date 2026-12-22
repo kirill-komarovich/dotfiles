@@ -1,7 +1,7 @@
 local kpp = require "kpp"
 
-local GUARDED = "am|branch|checkout|cherry-pick|clean|commit|fetch|merge|pull|push|rebase|reset|restore|revert|switch|update-ref|worktree"
-local COMMON = "add|blame|config|describe|diff|for-each-ref|grep|init|log|ls-files|ls-remote|merge-base|remote|rev-list|rev-parse|show|stash|status|symbolic-ref|tag"
+local GUARDED = "am|branch|checkout|cherry-pick|clean|commit|fetch|merge|pull|push|rebase|reset|revert|switch|update-ref|worktree"
+local COMMON = "add|blame|config|describe|diff|for-each-ref|grep|init|log|ls-files|ls-remote|merge-base|remote|restore|rev-list|rev-parse|show|stash|status|symbolic-ref|tag"
 
 kpp.program("git", {
   abbreviated = true,
@@ -14,7 +14,6 @@ kpp.program("git commit", { valued = { "-m", "-F", "-C", "-c", "-t", "--message"
 kpp.program("git fetch|pull", { valued = { "-j", "-o", "--depth" } })
 kpp.program("git merge", { valued = { "-m", "-F", "-s", "-X" } })
 kpp.program("git push", { valued = { "-o", "--push-option", "--repo", "--receive-pack", "--exec" } })
-kpp.program("git restore", { valued = { "-s", "--source" } })
 kpp.program("git switch", { valued = { "-c", "-C", "--create", "--force-create", "--orphan" } })
 kpp.program("git update-ref", { valued = { "-m" } })
 
@@ -22,6 +21,36 @@ local function set(list)
   local found = {}
   for word in list:gmatch "[^|]+" do found[word] = true end
   return found
+end
+
+local FLOWS = {
+  master_only = {
+    commit = true,
+    checkout = "deny",
+    worktree = "deny",
+    squash_merges = { "master", "main" },
+  },
+  worktrees = {
+    commit = true,
+    checkout = true,
+    worktree = true,
+    squash_only = { "master", "main" },
+  },
+  features = {
+    commit = true,
+    checkout = true,
+    worktree = true,
+    ask_on = { "master", "main", "develop", "staging", "production" },
+  },
+}
+
+local function with_flow(settings)
+  if not settings.flow then return settings end
+  local flow = FLOWS[settings.flow] or error("no flow named " .. tostring(settings.flow))
+  local all = {}
+  for key, value in pairs(flow) do all[key] = value end
+  for key, value in pairs(settings) do all[key] = value end
+  return all
 end
 
 local guarded, common = set(GUARDED), set(COMMON)
@@ -64,7 +93,7 @@ local function open(call)
   if not git_dir then return nil, "none", place end
   if not repos[git_dir] then
     local _, settings = kpp.project(git_dir)
-    place.settings = settings
+    place.settings = with_flow(settings)
     place.branch = place:git("symbolic-ref", "--short", "-q", "HEAD")
     place.head = place.branch and "branch" or "detached"
     place.created = {}
@@ -143,19 +172,13 @@ local function creates_branch(call) return call:has("-b", "-B", "--orphan", "--t
 local GATES = {
   commit = function() return "commit" end,
   checkout = function(call, repo)
-    local files = not creates_branch(call) and is_file_op(call, repo)
-    if files and repo and repo.settings.restore then return end
-    return "checkout"
+    return (creates_branch(call) or not is_file_op(call, repo)) and "checkout"
   end,
   switch = function() return "checkout" end,
   worktree = function(call) return call:positionals()[1] == "add" and "worktree", "add" end,
   reset = function(call) return call:has "--hard" and "reset", "--hard" end,
   clean = function(call)
     return call:has("--force", "-f") and not call:has("--dry-run", "-n") and "clean", "-f"
-  end,
-  restore = function(call)
-    local index_only = call:has("--staged", "-S") and not call:has("--worktree", "-W")
-    return not index_only and "restore"
   end,
   push = function(call)
     if is_dry_push(call) then return end
@@ -167,7 +190,7 @@ local GATES = {
   end,
 }
 
-local MOVES_HEAD = set "merge|rebase|cherry-pick|revert|am|pull|reset"
+local MOVES_HEAD = set "merge|cherry-pick|revert|am|reset"
 
 local function moved_branches(verb, call, repo)
   local names = call:positionals()
