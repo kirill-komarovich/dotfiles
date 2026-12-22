@@ -314,8 +314,16 @@ local function follow(verb, call, repo)
   end
 end
 
+local function skips_hooks(verb, call)
+  if call.env.HK == "0" then return "HK=0" end
+  if call:has "--no-verify" then return "--no-verify" end
+  if verb == "commit" and call:has "-n" then return "commit -n" end
+end
+
 kpp.on("git " .. GUARDED, function(call)
   local verb = call.words[1]
+  local bypass = skips_hooks(verb, call)
+  if bypass then return "deny", bypass .. " skips the git hooks, which only the user may do: run it without, and fix what a hook says" end
   if kpp.unknown(verb) then return "ask", "a subcommand known only at run time" end
   if call:has("--help", "-h") then return end
   local repo, missing = open(call)
