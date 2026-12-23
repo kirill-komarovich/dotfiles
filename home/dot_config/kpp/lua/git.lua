@@ -135,6 +135,15 @@ function Repo:asks_on_head()
   return self:asks_on(self.branch) and self.branch
 end
 
+function Repo:restricts(branch)
+  return self:squashes_into(branch) or self:asks_on(branch)
+end
+
+function Repo:in_agent_worktree()
+  local top = self.settings.worktree == true and self:git("rev-parse", "--show-toplevel")
+  return top and top:find("/.claude/worktrees/", 1, true) ~= nil
+end
+
 function Repo:on(branch) self.head, self.branch = "branch", branch end
 
 function Repo:off(head) self.head, self.branch = head, nil end
@@ -169,6 +178,18 @@ end
 
 local function creates_branch(call) return call:has("-b", "-B", "--orphan", "--track", "-t") end
 
+local function names_work_tree(call)
+  if call.env.GIT_DIR or call.env.GIT_WORK_TREE then return true end
+  for _, option in ipairs(call.globals) do
+    if option.name == "--git-dir" or option.name == "--work-tree" then return true end
+  end
+end
+
+local function resets_own_work(call, repo)
+  return repo and repo.head == "branch" and not repo:restricts(repo.branch)
+    and not names_work_tree(call) and repo:in_agent_worktree()
+end
+
 local GATES = {
   commit = function() return "commit" end,
   checkout = function(call, repo)
@@ -176,7 +197,9 @@ local GATES = {
   end,
   switch = function() return "checkout" end,
   worktree = function(call) return call:positionals()[1] == "add" and "worktree", "add" end,
-  reset = function(call) return call:has "--hard" and "reset", "--hard" end,
+  reset = function(call, repo)
+    return call:has "--hard" and not resets_own_work(call, repo) and "reset", "--hard"
+  end,
   clean = function(call)
     return call:has("--force", "-f") and not call:has("--dry-run", "-n") and "clean", "-f"
   end,
