@@ -83,7 +83,10 @@ return function(settings)
     if not profile then return "deny", missing end
     local given = call:value "--profile"
     if given == profile then return end
-    if given then return "deny", "tabs open only in the agents' profile; leave --profile out" end
+    if given then
+      local name = kpp.unknown(given) and "a profile known only at run time" or "the " .. given .. " profile"
+      return "ask", "opens a tab in " .. name .. ", with its logins; leave --profile out for the agents' one"
+    end
     call:insert("--profile", profile)
   end
   kpp.on("ardia browse open|goto|navigate|visit", open_in_profile)
