@@ -11,3 +11,5 @@ mise*.local.toml
 .scratch
 AGENTS.local.md
 CLAUDE.local.md
+
+**/.claude/.cc-writes/
