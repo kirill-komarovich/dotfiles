@@ -90,5 +90,10 @@
   "switchModelsOnFlag": false,
   "autoContinueAtUsageLimit": false,
   "showTurnDuration": true,
-  "remoteControlAtStartup": false
+  "remoteControlAtStartup": false,
+  "modelSettings": {
+    "claude-opus-5-6": {
+      "effortLevel": "high"
+    }
+  }
 }
