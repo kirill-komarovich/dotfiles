@@ -12,12 +12,12 @@ kpp.program("ardia browse", {
     "--session", "--namespace", "--data-dir", "--port", "--cdp", "--ws", "--max-output",
     "--idle-timeout", "--screenshot-dir", "--screenshot-format", "--screenshot-quality",
     "--init-script", "--profile", "--label", "--enable", "--timeout", "-s", "--selector", "--links",
-    "--limit", "--filter", "--block", "--fields", "--where", "--match", "--out", "--tags",
+    "--limit", "--max-chars", "--filter", "--block", "--fields", "--where", "--match", "--out", "--tags",
   },
 })
 
 local OPENING = set "open goto navigate visit"
-local READING = set "read a11y vitals"
+local READING = set "a11y vitals"
 local OWN_TAB = set [[
   text perf react flow read-urls links click dblclick type fill press key keydown keyup keyboard hover
   focus check uncheck select drag edit-cell upload download scroll scrollintoview wait screenshot shot
@@ -35,7 +35,7 @@ local function wants_help(call) return call:has("-h", "--help", "--version", "--
 
 local function browse(call)
   local verb = call:positional(2)
-  if not verb or OPENING[verb] or OWN_TAB[verb] or verb == "script" then return end
+  if not verb or OPENING[verb] or OWN_TAB[verb] or verb == "script" or verb == "read" then return end
   if verb == "here" then return "deny", "browse here takes the user's tab; open one with ardia browse open <url>" end
   if verb == "tab" then
     local target = call:positional(3)
@@ -103,4 +103,11 @@ return function(settings)
   end
   kpp.on("ardia repl", run_in_profile "repl")
   kpp.on("ardia browse script", run_in_profile "script")
+
+  local read_in_profile = run_in_profile "read"
+  kpp.on("ardia browse read", function(call)
+    local own_tab = not call:positional(1) and not call:has "--stdin"
+    if own_tab or call:has("--http", "--auto") then return end
+    return read_in_profile(call)
+  end)
 end
