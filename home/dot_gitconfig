@@ -17,6 +17,9 @@
   deploy-gigalixir = push gigalixir master
   # br-rm-merged = git branch --no-color --merged | command grep -vE "^(\*|\s*(master|develop|dev)\s*$)" | command xargs -n 1 git branch -d
 
+[user]
+  useConfigOnly = true
+
 [push]
   default = current
   autoSetupRemote = true
