@@ -76,16 +76,17 @@ end)
 
 return function(settings)
   local profile = settings.profile
+  local name = settings.name and settings.name:lower()
   local missing = "no agents' profile is set: ardia = { profile = \"<id>\" } in private.lua"
 
   local function open_in_profile(call)
     if wants_help(call) then return end
     if not profile then return "deny", missing end
     local given = call:value "--profile"
-    if given == profile then return end
+    if given and (given == profile or given:lower() == name) then return end
     if given then
-      local name = kpp.unknown(given) and "a profile known only at run time" or "the " .. given .. " profile"
-      return "ask", "opens a tab in " .. name .. ", with its logins; leave --profile out for the agents' one"
+      local where = kpp.unknown(given) and "a profile known only at run time" or "the " .. given .. " profile"
+      return "ask", "opens a tab in " .. where .. ", with its logins; leave --profile out for the agents' one"
     end
     call:insert("--profile", profile)
   end
