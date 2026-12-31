@@ -20,6 +20,7 @@ set -eufo pipefail
 
 brew install {{ $packages | join " " }}
 brew install fish
+brew install --cask google-chrome
 
 {{ else if eq $profile "omarchy" -}}
 
