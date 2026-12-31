@@ -40,7 +40,7 @@
           },
           {
             "type": "command",
-            "command": "[ -z \"$CLAUDE_ENV_FILE\" ] || echo 'export PATH=\"$HOME/.agent-shared/bin:$PATH\"' >>\"$CLAUDE_ENV_FILE\"",
+            "command": "[ -z \"$CLAUDE_ENV_FILE\" ] || echo 'export PATH=\"$HOME/.agent-shared/bin:$PATH\" CHROME_DEVTOOLS_SESSION_ID=\"$CLAUDE_CODE_SESSION_ID\"' >>\"$CLAUDE_ENV_FILE\"",
             "timeout": 5
           }
         ]
@@ -63,6 +63,18 @@
           {
             "type": "command",
             "command": "\"$HOME/.local/share/mise/shims/kpp\" claude || exit 2",
+            "timeout": 10
+          }
+        ]
+      }
+    ],
+    "SessionEnd": [
+      {
+        "matcher": "*",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "id=$(jq -r .session_id) && chrome-devtools stop --sessionId \"$id\" >/dev/null 2>&1 || true",
             "timeout": 10
           }
         ]
