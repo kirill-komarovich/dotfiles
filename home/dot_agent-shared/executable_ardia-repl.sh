@@ -1,9 +1,9 @@
 #!/bin/bash
-# kpp runs agents' `ardia repl`, `ardia browse script` and `ardia browse read <url>` through here. Repl's
+# bin/ardia runs agents' `ardia repl`, `ardia browse script` and `ardia browse read <url>` through here. Repl's
 # globals are frozen, so the prelude shadows them with top-level consts that open tabs in the agents'
 # profile; it shares the code's first line so Ardia's line numbers still match the agent's code.
 set -euo pipefail
-pid=${ARDIA_AGENT_PROFILE_ID:?ardia-repl: run ardia repl; kpp names the agents profile}
+pid=${ARDIA_AGENT_PROFILE_ID:?ardia-repl: run ardia repl, which names the agents space}
 here=$(dirname "$0")
 
 clean_up() {

@@ -4,4 +4,4 @@ local private = package.searchpath("private", package.path) and require "private
 kpp.projects(private.projects or {})
 
 require "git"
-require "ardia"(private.ardia or {})
+require "ardia"

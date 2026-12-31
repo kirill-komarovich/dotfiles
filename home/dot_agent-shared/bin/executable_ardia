@@ -1,0 +1,173 @@
+#!/bin/bash
+set -euo pipefail
+
+real=$HOME/.local/bin/ardia
+scripts=$HOME/.agent-shared
+state=${XDG_STATE_HOME:-$HOME/.local/state}/ardia-agents
+grants=$state/${CLAUDE_CODE_SESSION_ID:-none}
+args=("$@")
+
+refuse() {
+  echo "ardia (agents): $1" >&2
+  exit 2
+}
+
+lower() { tr '[:upper:]' '[:lower:]' <<<"$1"; }
+
+setting() {
+  sed -nE "s/^[[:space:]]*ardia = .*[{ ,]$1 = \"([^\"]+)\".*/\1/p" "$HOME/.config/kpp/lua/private.lua" 2>/dev/null | head -1
+}
+
+granted() { grep -Fxq -- "$1" "$grants" 2>/dev/null; }
+
+need_browser() {
+  granted browser || refuse "$1 reaches the whole browser. If the user asked for it, run: ardia allow browser"
+}
+
+spaces() { "$real" tabs --json | jq -c '.profiles'; }
+
+space_id() {
+  spaces | jq -r --arg s "$(lower "$1")" 'first(.[] | select((.name | ascii_downcase) == $s or (.id | ascii_downcase) == $s) | .id) // empty'
+}
+
+space_allowed() { [ "$1" = "$agents" ] || granted "space $1" || granted browser; }
+
+need_space() {
+  [ "$1" != "$agents" ] && [ "$(lower "$1")" != "$(lower "$agents_name")" ] || return 0
+  granted browser && return 0
+  local id
+  id=$(space_id "$1")
+  [ -n "$id" ] || refuse "there is no space called $1"
+  space_allowed "$id" || refuse "the $1 space is the user's. If the user asked for it, run: ardia allow $(printf %q "$1")"
+}
+
+flat_tabs() { "$real" tabs --flat --json | jq -c 'if type == "array" then . else .tabs end'; }
+
+need_tab() {
+  granted browser || granted "tab $1" && return 0
+  local space
+  space=$(flat_tabs | jq -r --arg id "$1" 'first(.[] | select(.id == $id) | .profile) // empty')
+  [ -n "$space" ] || refuse "there is no tab $1; ardia tabs lists the ones you may use, by their tab-… id"
+  space_allowed "$space" || refuse "$1 is the user's tab. If the user asked for it, run: ardia allow $1 (that tab) or ardia allow <space> (the whole space)"
+}
+
+need_active_tab() {
+  local tab
+  tab=$("$real" tabs --json | jq -r '(first(.windows[] | select(.focused)) // .windows[0]).activeTab // empty')
+  [ -n "$tab" ] || refuse "no active tab"
+  need_tab "$tab"
+}
+
+list_tabs() {
+  local filter='.[] | select($all or .profile == $agents or (.profile as $p | $grants | index("space " + $p)) or (.id as $i | $grants | index("tab " + $i)))'
+  local all=false known=/dev/null
+  granted browser && all=true
+  [ ! -f "$grants" ] || known=$grants
+  if [ "$1" = json ]; then filter="[$filter]"; else filter="$filter | [.id, .title, .url] | @tsv"; fi
+  flat_tabs | jq -r --argjson all "$all" --arg agents "$agents" --rawfile lines "$known" "(\$lines | split(\"\n\")) as \$grants | $filter"
+}
+
+allow() {
+  local target=${1-} id line
+  [ $# = 1 ] && [ -n "$target" ] || refuse "ardia allow takes one space, tab-… id or the word browser"
+  [ -n "${CLAUDE_CODE_SESSION_ID-}" ] || refuse "ardia allow needs a Claude session"
+  [ "${ARDIA_ALLOW_APPROVED-}" = 1 ] || refuse "run ardia allow $target as a command of its own, outside any script, so the user can approve it"
+  case $target in
+    browser) line=browser ;;
+    tab-*) line="tab $target" ;;
+    *)
+      id=$(space_id "$target")
+      [ -n "$id" ] || refuse "there is no space called $target"
+      line="space $id" ;;
+  esac
+  mkdir -p "$state"
+  find "$state" -type f -mtime +30 -delete
+  granted "$line" || echo "$line" >>"$grants"
+  echo "This session may use $target until it ends."
+}
+
+run_code() {
+  local mode=$1 space=$agents rest=() i skip=$2
+  for ((i = 0; i < ${#args[@]}; i++)); do
+    case " $skip " in *" $i "*) continue ;; esac
+    case ${args[i]} in
+      --profile) space=${args[i + 1]-}; i=$((i + 1)) ;;
+      --profile=*) space=${args[i]#*=} ;;
+      *) rest+=("${args[i]}") ;;
+    esac
+  done
+  need_space "$space"
+  [[ $space =~ ^[A-Za-z0-9._\ -]+$ ]] || refuse "use the space's id instead of $space"
+  PATH="$HOME/.local/bin:$PATH" ARDIA_AGENT_PROFILE_ID=$space exec bash "$scripts/ardia-repl.sh" "$mode" ${rest[@]+"${rest[@]}"}
+}
+
+pass() { exec "$real" ${args[@]+"${args[@]}"}; }
+
+open_tab() {
+  [ -z "$here" ] || pass
+  if [ -n "$profile" ]; then need_space "$profile"; pass; fi
+  exec "$real" "${args[@]:0:$1+1}" --profile "$agents" "${args[@]:$1+1}"
+}
+
+words=() at=() profile='' here='' json='' stdin='' plain=''
+for ((i = 0; i < ${#args[@]}; i++)); do
+  case ${args[i]} in
+    -h | --help | --help-all | --version | --skill) pass ;;
+    --profile) profile=${args[i + 1]-}; i=$((i + 1)) ;;
+    --profile=*) profile=${args[i]#*=} ;;
+    --here) here=1 ;;
+    --json) json=json ;;
+    --stdin) stdin=1 ;;
+    --http | --auto) plain=1 ;;
+    -e | -f) i=$((i + 1)) ;;
+    --session | --namespace | --data-dir | --port | --cdp | --ws | --max-output | --idle-timeout | --screenshot-dir | \
+      --screenshot-format | --screenshot-quality | --init-script | --label | --enable | --timeout | -s | --selector | \
+      --links | --limit | --max-chars | --filter | --block | --fields | --where | --match | --out | --tags)
+      i=$((i + 1)) ;;
+    -) words+=(-); at+=("$i") ;;
+    -*) ;;
+    *) words+=("${args[i]}"); at+=("$i") ;;
+  esac
+done
+area=${words[0]-} verb=${words[1]-} target=${words[2]-}
+
+agents=$(setting profile)
+agents_name=$(setting name)
+[ -n "$agents" ] || refuse 'no agents'"'"' space is set: ardia = { profile = "<id>", name = "<name>" } in private.lua'
+
+case $area in
+  '' | methods | commands | guide) pass ;;
+  allow) shift; allow "$@" ;;
+  repl) run_code repl "${at[0]}" ;;
+  tabs) if [ -z "$verb" ]; then list_tabs "$json"; else need_browser "tabs $verb"; pass; fi ;;
+  skills) case $verb in get | list) ;; *) need_browser "skills $verb" ;; esac; pass ;;
+  config) case $verb in get | list | path | check) ;; *) need_browser "config $verb" ;; esac; pass ;;
+  browse)
+    case $verb in
+      '') pass ;;
+      open | goto | navigate | visit) open_tab "${at[1]}" ;;
+      repl | script) run_code "$verb" "${at[0]} ${at[1]}" ;;
+      read)
+        if [ -n "$plain" ] || { [ -z "$target" ] && [ -z "$stdin" ]; }; then pass; fi
+        run_code read "${at[0]} ${at[1]}" ;;
+      here) need_active_tab; pass ;;
+      tab)
+        case $target in
+          new) open_tab "${at[2]}" ;;
+          close) pass ;;
+          '' | list) list_tabs "$json" ;;
+          active) need_active_tab; pass ;;
+          *) need_tab "$target"; pass ;;
+        esac ;;
+      a11y | vitals) [ -z "$target" ] || need_browser "browse $verb <url>"; pass ;;
+      diff) [ "$target" != url ] || need_browser "browse diff url"; pass ;;
+      text | perf | react | flow | read-urls | links | click | dblclick | type | fill | press | key | keydown | keyup | \
+        keyboard | hover | focus | check | uncheck | select | drag | edit-cell | upload | download | scroll | \
+        scrollintoview | wait | screenshot | shot | pdf | snapshot | snap | eval | evaluate | js | close | quit | exit | \
+        back | forward | reload | refresh | pushstate | get | is | form | query | find | mouse | set | network | storage | \
+        cookies | state | frame | dialog | console | errors | issues | styles | logpoint | highlight | trace | profiler | \
+        record | session) pass ;;
+      *) need_browser "browse $verb"; pass ;;
+    esac ;;
+  *) need_browser "$area"; pass ;;
+esac

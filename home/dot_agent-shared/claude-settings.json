@@ -37,6 +37,11 @@
             "type": "command",
             "command": "sh \"$HOME/.agent-shared/herdr-agent-state.sh\" session",
             "timeout": 10
+          },
+          {
+            "type": "command",
+            "command": "[ -z \"$CLAUDE_ENV_FILE\" ] || echo 'export PATH=\"$HOME/.agent-shared/bin:$PATH\"' >>\"$CLAUDE_ENV_FILE\"",
+            "timeout": 5
           }
         ]
       },
