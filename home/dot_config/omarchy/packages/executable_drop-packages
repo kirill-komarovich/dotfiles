@@ -1,0 +1,78 @@
+#!/bin/bash
+
+set -uo pipefail
+
+drop=(
+  aether
+  bat
+  ccache-ext
+  cliamp
+  crun
+  cudnn
+  disktree-bin
+  dotnet-runtime
+  fantasi
+  fcitx5-chewing
+  fcitx5-chinese-addons
+  fcitx5-hangul
+  fcitx5-mozc
+  fd
+  flowtunes
+  fzf
+  gliff
+  herdr
+  howdy-git-debug
+  hype
+  kdenlive
+  lazygit
+  libreoffice-fresh
+  localsend
+  monologue
+  moonlight-qt
+  nodejs
+  nvim
+  obs-studio
+  obsidian
+  omacalc
+  omacut
+  omarchy-nvim
+  omawrite
+  pi-coding-agent
+  pinta
+  playwright-cli
+  podman
+  python-dlib-debug
+  ripgrep
+  ruby
+  signed
+  sushi
+  tmux
+  tobi-try
+  usage
+  xournalpp
+  yt-dlp
+  "$@"
+)
+
+kept=()
+drop_each() {
+  kept=()
+  local pkg installed
+  for pkg in "$@"; do
+    # Entries can name a provides rather than a package: nvim is provided by
+    # neovim, and pacman -R only accepts real package names.
+    installed=$(pacman -Qq "$pkg" 2>/dev/null) || continue
+    omarchy-pkg-drop "$installed" || kept+=("$installed")
+  done
+}
+
+drop_each "${drop[@]}"
+# A drop can be blocked by another entry that has not gone yet: tobi-try holds
+# ruby. One retry clears whatever the first pass freed.
+if [ ${#kept[@]} -gt 0 ]; then
+  drop_each "${kept[@]}"
+fi
+
+if [ ${#kept[@]} -gt 0 ]; then
+  echo "omarchy packages: still required by something else, left alone: ${kept[*]}" >&2
+fi

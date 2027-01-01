@@ -1,0 +1,40 @@
+# The AUR's python-dlib pins exact image-library sonames, so one bump in Arch
+# blocks the whole system upgrade. yay updates by name, so sharing the AUR's
+# name would bring that package back.
+pkgname=python-dlib-howdy
+pkgver=20.1
+pkgrel=1
+pkgdesc="dlib's Python module with only what Howdy uses"
+arch=('x86_64')
+url="http://www.dlib.net/"
+license=('BSL-1.0')
+depends=('cblas' 'lapack' 'libjpeg-turbo' 'python')
+makedepends=('cmake' 'python-setuptools')
+provides=("python-dlib=$pkgver")
+conflicts=('python-dlib')
+options=('!debug')
+source=("https://github.com/davisking/dlib/archive/refs/tags/v$pkgver.tar.gz")
+sha256sums=('fbbc5f5819c598c54cc682b78813226467f36c0c0ffa19ad527412d87970fdb8')
+
+build() {
+  cd "dlib-$pkgver"
+  # setup.py hands every DLIB_ variable to CMake.
+  export DLIB_USE_CUDA=OFF
+  export DLIB_GIF_SUPPORT=OFF
+  export DLIB_JXL_SUPPORT=OFF
+  export DLIB_PNG_SUPPORT=OFF
+  export DLIB_WEBP_SUPPORT=OFF
+  export DLIB_LINK_WITH_SQLITE3=OFF
+  export DLIB_NO_GUI_SUPPORT=ON
+  /usr/bin/python setup.py build
+}
+
+check() {
+  cd "dlib-$pkgver"
+  PYTHONPATH=$(echo build/lib.*) /usr/bin/python -c 'import dlib; dlib.get_frontal_face_detector()'
+}
+
+package() {
+  cd "dlib-$pkgver"
+  /usr/bin/python setup.py install --skip-build --prefix=/usr --root="$pkgdir" --optimize=1
+}

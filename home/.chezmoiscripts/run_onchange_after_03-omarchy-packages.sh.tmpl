@@ -10,38 +10,12 @@ command -v omarchy-pkg-drop >/dev/null || exit 0
      pacman counterparts go. Composed from the pieces of omarchy-remove-preinstalls
      rather than calling it: that one is gum-gated and takes obsidian with it. */ -}}
 
-{{ $drop := list
-  "aether"
-  "bat"
-  "cliamp"
-  "dotnet-runtime"
-  "fd"
-  "fzf"
-  "herdr"
-  "kdenlive"
-  "lazygit"
-  "libreoffice-fresh"
-  "localsend"
-  "moonlight-qt"
-  "nvim"
-  "obs-studio"
-  "obsidian"
-  "omacalc"
-  "omacut"
-  "omarchy-nvim"
-  "omawrite"
-  "pinta"
-  "ripgrep"
-  "ruby"
-  "sushi"
-  "tobi-try"
-  "tmux"
-  "usage"
-  "xournalpp"
-  "yt-dlp"
--}}
+# drop-packages: {{ include "dot_config/omarchy/packages/executable_drop-packages" | sha256sum }}
+# install-python-dlib: {{ include "dot_config/omarchy/packages/executable_install-python-dlib" | sha256sum }}
+# python-dlib-howdy: {{ include "dot_config/omarchy/packages/python-dlib-howdy/PKGBUILD" | sha256sum }}
 
-drop=({{ range $drop }}{{ . | quote }} {{ end }})
+packages="$HOME/.config/omarchy/packages"
+drop=()
 
 # Every removal needs sudo, and a non-interactive apply has no way to answer it.
 if ! sudo -n true 2>/dev/null && [ ! -t 0 ]; then
@@ -87,27 +61,9 @@ omarchy-tui-remove-all
 mkdir -p ~/.local/state/omarchy
 touch ~/.local/state/omarchy/preinstalls-removed
 
-kept=()
-for pkg in "${drop[@]}"; do
-  # Entries can name a provides rather than a package: nvim is provided by
-  # neovim, and pacman -R only accepts real package names.
-  installed=$(pacman -Qq "$pkg" 2>/dev/null) || continue
-  omarchy-pkg-drop "$installed" || kept+=("$installed")
-done
-
-# A drop can be blocked by another entry that has not gone yet: tobi-try holds
-# ruby. One retry clears whatever the first pass freed.
-if [ ${#kept[@]} -gt 0 ]; then
-  retry=("${kept[@]}")
-  kept=()
-  for pkg in "${retry[@]}"; do
-    omarchy-pkg-drop "$pkg" || kept+=("$pkg")
-  done
-fi
-
-if [ ${#kept[@]} -gt 0 ]; then
-  echo "omarchy packages: still required by something else, left alone: ${kept[*]}" >&2
-fi
+"$packages/install-python-dlib" || echo "omarchy packages: dlib did not install, face unlock may not work" >&2
+"$packages/drop-packages" "${drop[@]}"
+"$packages/report-packages"
 
 if [ -n "${HYPRLAND_INSTANCE_SIGNATURE:-}" ] && command -v hyprctl >/dev/null; then
   hyprctl reload >/dev/null

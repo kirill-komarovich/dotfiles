@@ -1,0 +1,26 @@
+#!/bin/bash
+
+set -euo pipefail
+
+state="$HOME/.local/state/omarchy-packages/explicit"
+mkdir -p "${state%/*}"
+
+now=$(pacman -Qqe | sort)
+if [ -f "$state" ]; then
+  added=$(comm -13 "$state" - <<<"$now" | paste -sd' ')
+  if [ -n "$added" ]; then
+    echo "omarchy packages: new since the last update: $added"
+    omarchy-notification-send "New packages" "$added" >/dev/null 2>&1 || true
+  fi
+fi
+printf '%s\n' "$now" >"$state"
+
+unrequired=$(pacman -Qqet)
+for shim in "$HOME"/.local/share/mise/shims/*; do
+  name=${shim##*/}
+  [ -e "/usr/bin/$name" ] || continue
+  owner=$(pacman -Qqo "/usr/bin/$name" 2>/dev/null) || continue
+  if grep -qxF -- "$owner" <<<"$unrequired"; then
+    echo "omarchy packages: $name comes from both mise and pacman's $owner"
+  fi
+done

@@ -1,0 +1,31 @@
+#!/bin/bash
+
+set -euo pipefail
+
+pacman -Qq howdy-git >/dev/null 2>&1 || exit 0
+
+recipe="$HOME/.config/omarchy/packages/python-dlib-howdy/PKGBUILD"
+want=$(source "$recipe" && echo "$pkgver-$pkgrel")
+
+works() { /usr/bin/python -c 'import dlib' 2>/dev/null; }
+
+# A module built for one Python version does not load in the next.
+python=$(/usr/bin/python -c 'import sys; print("%d.%d" % sys.version_info[:2])')
+out="$HOME/.cache/python-dlib-howdy/$python"
+pkg="$out/python-dlib-howdy-$want-x86_64.pkg.tar.zst"
+
+if [ "$(pacman -Q python-dlib-howdy 2>/dev/null)" = "python-dlib-howdy $want" ]; then
+  works && exit 0
+  rm -f "$pkg"
+fi
+
+if [ ! -f "$pkg" ]; then
+  mkdir -p "$out"
+  cp "$recipe" "$out/PKGBUILD"
+  # mise's python, cmake or compilers on PATH would build for the wrong Python.
+  (cd "$out" && env PATH=/usr/bin BUILDDIR="$out" PKGDEST="$out" SRCDEST="$out" makepkg -scf --noconfirm)
+fi
+
+# --ask 4 answers yes to replacing the AUR's python-dlib, which --noconfirm alone refuses.
+sudo pacman -U --noconfirm --ask 4 "$pkg"
+works

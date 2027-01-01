@@ -1,0 +1,15 @@
+#!/bin/bash
+
+# Runs while update's own sudo session is still warm, so nothing here prompts.
+
+set -uo pipefail
+
+packages="$HOME/.config/omarchy/packages"
+
+if ! "$packages/install-python-dlib"; then
+  omarchy-notification-send -u critical "Face unlock broken" \
+    "dlib did not build. Run ~/.config/omarchy/packages/install-python-dlib to see why."
+fi
+
+"$packages/drop-packages"
+"$packages/report-packages"
