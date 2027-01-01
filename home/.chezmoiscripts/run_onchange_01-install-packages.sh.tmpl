@@ -55,6 +55,10 @@ if ! {{ $sudo }}pacman -S --needed --noconfirm "${packages[@]}"; then
   {{ $sudo }}pacman -S --needed --noconfirm "${packages[@]}"
 fi
 
+# pacman leaves an already installed dependency marked as one, and omarchy
+# update removes it as an orphan once the package that needed it goes.
+{{ $sudo }}pacman -D --asexplicit "${packages[@]}"
+
 if [ "$(getent passwd {{ .chezmoi.username }} | cut -d: -f7)" != /usr/bin/fish ]; then
   {{ $sudo }}chsh -s /usr/bin/fish {{ .chezmoi.username }}
 fi
