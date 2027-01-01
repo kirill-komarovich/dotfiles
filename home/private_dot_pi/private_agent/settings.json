@@ -1,4 +1,6 @@
 {
+  "collapseChangelog": true,
+  "quietStartup": true,
   "defaultProvider": "openai-codex",
   "defaultModel": "gpt-6.1-sol",
   "modelThinkingLevels": {
